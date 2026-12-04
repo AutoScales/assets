@@ -595,7 +595,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
   /* =====================================================================
      Konstanten
      ===================================================================== */
-  var APP = 'foto-app-test-18c';
+  var APP = 'foto-app-test-19';
   var RAD = Math.PI / 180;
   /* =====================================================================
      FREIE KAMERA (Fassung 17). Giannis 23.11.2026: „man öffnet die App, man sieht den ganzen Bildschirm als freie Kamera und wir lassen das mit den Kasten und alles weg.
@@ -2846,12 +2846,15 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
   }
 
   /* =====================================================================
-     Neue Schritte im V10-Look (Designvorlage V10 Entwurf 3, c01be09): Fahrzeugdaten, Zustand, Fotos, Preis, Prüfen, Absenden.
+     Neue Schritte im V10-Look (Designvorlage V10 Entwurf 3, c01be09): Fahrzeugdaten, Fahrzeugschein, Fotos, Preis, Prüfen, Absenden.
+     Fassung 19 (Giannis 04.12.2026, Aufteilung App und Dashboard, Fahrzeugangaben V1 Abschnitt 9): Häkchen „unfallfrei“ und die Schreibtisch-Felder
+     (Mehrwertsteuer, Verhandlungsbasis, Garantie, Scheckheft, HU, Motorisierung) entfallen; diese Angaben macht der Händler im Portal. Der Schritt „Zustand“ fällt weg,
+     die Notizen stehen in Schritt 1. Preis freiwillig; FIN, Kilometer und Notizen bleiben. Absenden startet die Bildbearbeitung auch mit fehlenden Daten.
      Ablauf nach G1-Entscheidung 10.11.2026 Punkt 8; Preis als eigener Schritt vor dem Prüfen (Giannis 10.11.2026 ca. 22:40: „A: in der App“).
      Jeder Daten-Schritt ist überspringbar („Später im Portal“). Die Angaben gehen über fahrzeug_daten an den Server, Absenden über fahrzeug_absenden.
      Der Schritt Fahrzeugschein kommt am 24.11.2026 dazu (Giannis 19.11.2026).
      ===================================================================== */
-  var SCHRITTE = [['daten', 'Fahrzeugdaten'], ['zustand', 'Zustand'], ['schein', 'Fahrzeugschein'], ['fotos', 'Fotos'], ['preis', 'Preis und Showroom'], ['pruefen', 'Prüfen']];
+  var SCHRITTE = [['daten', 'Fahrzeugdaten'], ['schein', 'Fahrzeugschein'], ['fotos', 'Fotos'], ['preis', 'Preis und Showroom'], ['pruefen', 'Prüfen']];
   var V10 = (function () {   // Bilder aus der Designvorlage V10 (S-daten, S-zustand, S-preis, Z-gesendet), Richtung A: graue Linien auf Schwarz, Gold für die eine wichtige Linie
     function svg(inner) { return '<svg class="il" viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + inner + '</svg>'; }
     function g(t, inner) { return '<g transform="' + t + '">' + inner + '</g>'; }
@@ -2876,7 +2879,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     var i = SCHRITTE.map(function (x) { return x[0]; }).indexOf(name), p = '';
     SCHRITTE.forEach(function (x, j) { p += '<i class="' + (j <= i ? 'on' : '') + '"></i>'; });
     /* 17 g (Giannis 25.11.2026, Abnahmelauf: Preis vergessen, kein Weg zurück): Jeder frühere Schritt lässt sich bis zum Absenden wieder öffnen und ändern.
-       „Zurück“ führt einen Schritt zurück (Preis → Galerie → Fahrzeugschein → Zustand → Fahrzeugdaten). Wer von „Prüfen“ aus eine Zeile antippt (v.rueck), kommt nach
+       „Zurück“ führt einen Schritt zurück (Preis → Galerie → Fahrzeugschein → Fahrzeugdaten). Wer von „Prüfen“ aus eine Zeile antippt (v.rueck), kommt nach
        „Weiter“ oder „Zurück“ wieder zu „Prüfen“. Gültige Eingaben des Schritts werden dabei gespeichert wie bei „Weiter“. */
     var zur = S.vehicle && S.vehicle.rueck && name !== 'pruefen' ? 'Zurück zu „Prüfen“' : name === 'daten' ? '' : 'Zurück';
     return (zur ? '<button class="link zur" id="sZurueck" type="button">‹ ' + zur + '</button>' : '') +
@@ -2910,20 +2913,16 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
   // Fehlt dem laufenden Fahrzeug noch etwas? Ein Pflichtbild fehlt, oder ein Foto ist noch nicht beim Server (wartet, wird gesendet, abgelehnt, gehalten).
   function fotosOffen() { return !!S.vehicle && (pflicht().some(function (p) { return !hasPhoto(p.key); }) || Object.keys(S.slots).some(function (k) { return /^(wartet|sendet|retry|fehler|gehalten)$/.test(S.slots[k].state); })); }
   var NOTIZ_MAX = 1800;   // Weitere Notizen: daten_weitere ist beim Server auf 4000 Zeichen begrenzt (jsonb als Text, Zeilenumbrüche zählen doppelt)
-  // Fahrzeug-Kachel oben in Schritt 1 (Giannis 22.11.2026): Überschrift mit den Daten aus dem Anlegen, darunter Kilometer und Motorisierung
+  // Fahrzeug-Kachel oben in Schritt 1 (Giannis 22.11.2026): Überschrift mit den Daten aus dem Anlegen, darunter die Kilometer
   function fzKachel(v) {
-    var d = vDaten(), mehr = [v.baujahr, KINDS[v.klasse] ? KINDS[v.klasse].n : ''].concat(d.km != null ? [tausender(d.km) + ' km'] : []).concat(d.motorisierung ? [d.motorisierung] : []).filter(Boolean);
+    var d = vDaten(), mehr = [v.baujahr, KINDS[v.klasse] ? KINDS[v.klasse].n : ''].concat(d.km != null ? [tausender(d.km) + ' km'] : []).filter(Boolean);
     return '<div class="karte fz"><div class="fz-ic">' + carIcon(v.klasse) + '</div><div class="fz-t"><span>Fahrzeug</span><h4>' + esc(v.marke + ' ' + v.modell) + '</h4><p>' + mehr.map(esc).join(' · ') + '</p></div></div>';
   }
   function schrittHtml(name) {
     var v = S.vehicle, d = vDaten(), titel = esc(v.marke + ' ' + v.modell) + ' · ' + v.baujahr;
     if (name === 'daten') return schrittKopf('daten') + fzKachel(v) +
-      '<div class="two"><label class="fld"><span>Kilometer</span><input id="sKm" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="z. B. 48.500" value="' + (d.km != null ? tausender(d.km) : '') + '"></label>' +
-      '<label class="fld"><span>Motorisierung</span><input id="sMotor" type="text" maxlength="80" autocomplete="off" placeholder="z. B. 45 TFSI" value="' + esc(d.motorisierung || '') + '"></label></div>' + schrittFuss('Später im Portal ausfüllen');
-    if (name === 'zustand') return schrittKopf('zustand') + '<div class="karte">' + V10.zustand + '</div><h4>Zustand und Unterlagen</h4><p>Schäden bleiben auf den Bildern sichtbar, wie sie sind.</p>' +
-      '<div class="chips">' + chip('unfallfrei', 'Unfallfrei', d.unfallfrei === true) + chip('schaden', 'Schaden vorhanden', d.unfallfrei === false) + '</div>' +
-      '<div class="chips">' + chip('scheckheft', 'Scheckheft gepflegt', d.scheckheft === true) + chip('garantie', 'Garantie', d.garantie === true) + chip('hu_neu', 'HU neu', d.hu_neu === true) + '</div>' +
-      '<label class="fld"><span>Weitere Notizen</span><textarea id="sNotiz" rows="4" maxlength="' + NOTIZ_MAX + '" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="z. B. zweiter Schlüssel vorhanden, Winterräder auf Alu">' + esc(d.notizEntwurf != null ? d.notizEntwurf : (d.notizen || '')) + '</textarea>' +
+      '<label class="fld"><span>Kilometer</span><input id="sKm" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="z. B. 48.500" value="' + (d.km != null ? tausender(d.km) : '') + '"></label>' +
+      '<label class="fld"><span>Notizen</span><textarea id="sNotiz" rows="4" maxlength="' + NOTIZ_MAX + '" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="z. B. zweiter Schlüssel vorhanden, Winterräder auf Alu">' + esc(d.notizEntwurf != null ? d.notizEntwurf : (d.notizen || '')) + '</textarea>' +
       '<small class="tipp">' + T('Tipp: Tipp aufs Mikrofon der Tastatur und sprich die Notiz einfach ein.', 'Tipp: Tippen Sie auf das Mikrofon der Tastatur und sprechen Sie die Notiz ein.') + '</small></label>' + schrittFuss('Später im Portal ausfüllen');
     if (name === 'schein') {
       var hatS = hatSchein(), su = hatS ? scheinUrl() : null;
@@ -2936,8 +2935,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     }
     if (name === 'preis') { raumVorratLaden(); if (!v.raumWahl) v.raumWahl = v.raum || raumVorgabe();
       return schrittKopf('preis') + '<div class="preis"><h4>' + T('Dein Preis', 'Ihr Preis') + '</h4>' +
-      '<label class="fld"><span>Preis in Euro, brutto</span><input id="sPreis" type="text" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="z. B. 38.900" value="' + (d.preis_brutto != null ? euroText(d.preis_brutto).replace(' €', '') : '') + '"></label>' +
-      '<div class="chips">' + chip('mwst_ausweisbar', 'MwSt. ausweisbar', d.mwst_ausweisbar === true) + chip('verhandlungsbasis', 'Verhandlungsbasis', d.verhandlungsbasis === true) + '</div></div>' +
+      '<label class="fld"><span>Preis in Euro, brutto, freiwillig</span><input id="sPreis" type="text" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="z. B. 38.900" value="' + (d.preis_brutto != null ? euroText(d.preis_brutto).replace(' €', '') : '') + '"></label></div>' +
       '<h4>Showroom</h4>' + (raumWaehlbar(v) || S.demo ? '<p>' + T('In diesen Raum setzen wir deine Außenbilder.', 'In diesen Raum setzen wir Ihre Außenbilder.') + '</p>' + raumWahlHtml(v.raumWahl)
         : '<p>' + esc(raumName(v.raum || raumVorgabe())) + T(': steht fest, die Fotos sind schon bei AutoScales.', ': steht fest, die Fotos sind schon bei AutoScales.') + '</p>') + schrittFuss('Preis später im Portal festlegen'); }
     if (name === 'pruefen') {
@@ -2949,16 +2947,15 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
       }).join('');
       z += fotoZeilen(PF);
       if (fz.unterwegs) z += zeile('offen', '<b>' + fz.unterwegs + (fz.unterwegs === 1 ? ' Foto wird' : ' Fotos werden') + '</b> noch gesendet');
-      if (d.km == null) fehlt.push('Kilometer'); if (!d.motorisierung) fehlt.push('Motorisierung');
+      if (d.km == null) fehlt.push('Kilometer');
       z += zeileZiel('daten', fehlt.length ? 'offen' : 'ok', fehlt.length ? 'Fahrzeugdaten: <b>' + fehlt.join(', ') + '</b> ' + (fehlt.length === 1 ? 'fehlt' : 'fehlen') : 'Fahrzeugdaten vollständig');
-      z += zeileZiel('zustand', d.ok_zustand ? 'ok' : 'offen', d.ok_zustand ? 'Zustand und Unterlagen angegeben' : '<b>Zustand und Unterlagen</b> fehlen');
       var hs = hatSchein();   // ab 17 d geht vom Schein nur die FIN hoch: ohne FIN ist der Punkt offen (sperrt nichts)
       z += zeileZiel('schein', d.fin ? 'ok' : 'offen', d.fin ? (hs ? 'Fahrzeugschein fotografiert, ' : '') + 'FIN <b>' + esc(d.fin) + '</b>' : hs ? 'Fahrzeugschein fotografiert, <b>FIN</b> fehlt noch' : '<b>Fahrzeugschein</b> fehlt');
       var rwz = v.raumFest || !(raumWaehlbar(v) || S.demo) ? null : v.raumWahl || v.raum || raumVorgabe();   // 17 g: Showroom bis zum Absenden änderbar
       z += rwz ? zeileZiel('preis', 'ok', 'Showroom: <b>' + esc(raumName(rwz)) + '</b>') : zeile('ok', 'Showroom: <b>' + esc(raumName(v.raum || raumVorgabe())) + '</b> (steht fest)');
-      z += zeileZiel('preis', d.preis_brutto != null ? 'ok' : 'offen', d.preis_brutto != null ? 'Preis: <b>' + euroText(d.preis_brutto) + '</b> brutto' + (d.verhandlungsbasis ? ', Verhandlungsbasis' : '') : '<b>Preis</b> fehlt');
+      z += zeileZiel('preis', d.preis_brutto != null ? 'ok' : 'offen', d.preis_brutto != null ? 'Preis: <b>' + euroText(d.preis_brutto) + '</b> brutto' : '<b>Preis</b> fehlt');
       return schrittKopf('pruefen') + '<h4>Alles beisammen?</h4><p><b>' + da + ' von ' + PF.length + '</b> Pflichtbildern · ' + titel + '</p><div class="grid">' + kacheln + '</div>' + z +
-        (fehlt.length || !d.ok_zustand || d.preis_brutto == null ? '<p>Fehlende Angaben lassen sich im Portal nachholen.</p>' : '') +
+        (fehlt.length || d.preis_brutto == null ? '<p>Fehlende Angaben lassen sich im Portal nachholen.</p>' : '') +
         '<div class="sp"></div><button class="btn pr" id="sAbsenden" type="button">Absenden</button><button class="link" id="sGalerie" type="button">Zur Galerie</button>';
     }
     // gesendet. Ab 17 f sagt die Seite auch, welches Pflichtbild fehlt oder noch nicht angekommen ist; das Fahrzeug bleibt dafür erreichbar (vehLokal).
@@ -2973,6 +2970,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
   function kachelUmriss(key) { return platzBild(key) || V10.leer; }
   function zeigeSchritt(name) {
     if (!S.vehicle) { showStart(); return; }
+    if (name === 'zustand') name = 'daten';   // Fassung 19: Schritt „Zustand“ entfällt; ein Fahrzeug aus Fassung 18 geht in Schritt 1 (Notizen) weiter
     if (name === 'pruefen' || name === 'gesendet') delete S.vehicle.rueck;   // 17 g: der Rückweg von „Prüfen“ ist hier zu Ende
     S.schritt = name; S.vehicle.schritt = name; saveSession();
     $('pSchritt').innerHTML = S.schrittLetzt = schrittHtml(name); showPage('pSchritt'); if (/^(pruefen|gesendet)$/.test(name)) schedulePoll(300);
@@ -2995,9 +2993,8 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     }
   }
   function preisNeuZeichnen() {   // Schritt 5 neu zeichnen, Eingaben behalten
-    var pv = $('sPreis') ? $('sPreis').value : null, an0 = ['mwst_ausweisbar', 'verhandlungsbasis'].filter(schrittAn), y = window.scrollY;
-    $('pSchritt').innerHTML = schrittHtml('preis'); if (pv != null && $('sPreis')) $('sPreis').value = pv;
-    an0.forEach(function (x) { var c = $('pSchritt').querySelector('[data-k="' + x + '"]'); if (c) c.setAttribute('aria-pressed', 'true'); }); window.scrollTo(0, y);
+    var pv = $('sPreis') ? $('sPreis').value : null, y = window.scrollY;
+    $('pSchritt').innerHTML = schrittHtml('preis'); if (pv != null && $('sPreis')) $('sPreis').value = pv; window.scrollTo(0, y);
   }
   function schrittNeu() { if (!$('pSchritt').hidden && S.vehicle && /^(pruefen|gesendet)$/.test(S.schritt)) { var h = schrittHtml(S.schritt); if (h !== S.schrittLetzt) { $('pSchritt').innerHTML = h; S.schrittLetzt = h; } } }   // 17 i: nur bei geändertem Stand neu zeichnen (Abfrage alle 4 s auf „Prüfen“; Fokus und Tipp bleiben sonst erhalten)   // Stand der Fotos nachziehen
   /* VORSCHAU DES FAHRZEUGSCHEINS (Fassung 17, Befund Giannis 23.11.2026: die Vorschau war verpixelt, 320 px auf volle Breite gezogen). Gezeigt wird das hochgeladene Bild selbst
@@ -3086,25 +3083,21 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
   function schrittWeiter(speichern, zurueck) {
     var v = S.vehicle, n = S.schritt, d = vDaten(), p = null;
     if (zurueck) {   // 17 g „Zurück“: speichert wie „Weiter“, aber nur, wenn in dem Schritt etwas steht (ein leerer Schritt gilt nicht als ausgefüllt)
-      if (n === 'daten' && !$('sKm').value.trim() && !$('sMotor').value.trim() && d.km == null && !d.motorisierung) speichern = false;
-      else if (n === 'zustand' && !d.ok_zustand && !['unfallfrei', 'schaden', 'scheckheft', 'garantie', 'hu_neu'].some(schrittAn)) speichern = false;
-      else if (n === 'preis' && !$('sPreis').value.trim() && d.preis_brutto == null && !['mwst_ausweisbar', 'verhandlungsbasis'].some(schrittAn)) speichern = false;
+      if (n === 'daten' && !$('sKm').value.trim() && d.km == null) speichern = false;   // die Notiz geht unten trotzdem mit
+      else if (n === 'preis' && !$('sPreis').value.trim() && d.preis_brutto == null) speichern = false;
     }
-    if (!speichern && n === 'zustand' && $('sNotiz')) {   // „Später“: eine diktierte Notiz nicht wegwerfen (die Knöpfe bleiben offen)
+    if (!speichern && n === 'daten' && $('sNotiz')) {   // „Später“: eine diktierte Notiz nicht wegwerfen (die Kilometer bleiben offen)
       var no0 = ($('sNotiz').value || '').trim().slice(0, NOTIZ_MAX);
       if (no0 && no0 !== (d.notizen || '')) { p = { weitere: { notizen: no0 } }; d.notizen = no0; }
       delete d.notizEntwurf;
     }
     if (speichern && n === 'daten') {
-      var km = $('sKm').value.replace(/[\s.]/g, ''), mo = $('sMotor').value.trim();
+      var km = $('sKm').value.replace(/[\s.]/g, '');
       if (km && !(/^\d{1,7}$/.test(km) && +km <= 2000000)) { smsg('Bitte die Kilometer als ganze Zahl eintragen, z. B. 48.500.'); return; }
-      p = { km: km ? +km : null, motorisierung: mo || null };
-    } else if (speichern && n === 'zustand') {
-      p = { unfallfrei: schrittAn('unfallfrei') ? true : schrittAn('schaden') ? false : null, scheckheft: schrittAn('scheckheft'), garantie: schrittAn('garantie'), hu_neu: schrittAn('hu_neu') };
+      p = { km: km ? +km : null };
       var no = ($('sNotiz').value || '').trim().slice(0, NOTIZ_MAX);
       if (no || d.notizen) { p.weitere = { notizen: no || null }; d.notizen = no || null; }   // vorhandenes JSON-Feld weitere (Spalte daten_weitere), keine neue Spalte
       delete d.notizEntwurf;
-      d.ok_zustand = true;
     } else if (speichern && n === 'schein') {
       var fin = $('sFin').value.toUpperCase().replace(/[\s.-]/g, '');
       if (fin && !/^[A-Z0-9]{5,17}$/.test(fin)) { smsg('Die FIN besteht aus Buchstaben und Ziffern, meist 17 Zeichen. Bitte prüfen.'); return; }
@@ -3117,7 +3110,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     } else if (speichern && n === 'preis') {
       var pr = euro($('sPreis').value);
       if (pr === undefined) { smsg('Bitte den Preis in Euro eintragen, z. B. 38.900.'); return; }
-      p = { preis_brutto: pr, mwst_ausweisbar: schrittAn('mwst_ausweisbar'), verhandlungsbasis: schrittAn('verhandlungsbasis') };
+      p = { preis_brutto: pr };
     }
     // Der Raum wird seit 17 g erst beim Absenden festgemacht (raumFesthalten): Bis dahin lassen sich Showroom ja oder nein und der Raum in Schritt 5 noch ändern
     // (Giannis 25.11.2026: jeder Schritt bis zum Absenden). Der Server nimmt den Raum nur einmal an (fahrzeug_raum), danach gibt er die geparkten Fotos frei.
@@ -3127,11 +3120,10 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     if (v.rueck) { zeigeSchritt('pruefen'); return; }   // 17 g: von „Prüfen“ aus geöffnet, also dorthin zurück
     if (zurueck) {
       if (n === 'preis') { v.schritt = 'fotos'; S.schritt = 'fotos'; saveSession(); showGallery(); }
-      else if (n === 'schein' || n === 'zustand') zeigeSchritt(n === 'schein' ? 'zustand' : 'daten');
+      else if (n === 'schein') zeigeSchritt('daten');
       return;
     }
-    if (n === 'daten') zeigeSchritt('zustand');
-    else if (n === 'zustand') zeigeSchritt('schein');
+    if (n === 'daten') zeigeSchritt('schein');
     else if (n === 'preis') zeigeSchritt('pruefen');
     else if (n === 'schein') {
       var rest = pflicht().filter(function (x) { return !hasPhoto(x.key); }).map(function (x) { return x.key; });
@@ -3169,17 +3161,16 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     var b = ev.target.closest('button'); if (!b || !S.vehicle) return;
     if (b.id === 'sScheinGross') { grossAuf(scheinUrl(), 'Fahrzeugschein, groß'); return; }
     var rk = b.getAttribute('data-raum');
-    if (rk) { S.vehicle.raumWahl = rk; saveSession(); var pv = $('sPreis') ? $('sPreis').value : null, an0 = ['mwst_ausweisbar', 'verhandlungsbasis'].filter(schrittAn), y = window.scrollY;
-      $('pSchritt').innerHTML = schrittHtml('preis'); if (pv != null) $('sPreis').value = pv; an0.forEach(function (x) { var c = $('pSchritt').querySelector('[data-k="' + x + '"]'); if (c) c.setAttribute('aria-pressed', 'true'); }); window.scrollTo(0, y); return; }
+    if (rk) { S.vehicle.raumWahl = rk; saveSession(); var pv = $('sPreis') ? $('sPreis').value : null, y = window.scrollY;
+      $('pSchritt').innerHTML = schrittHtml('preis'); if (pv != null) $('sPreis').value = pv; window.scrollTo(0, y); return; }
     var k = b.getAttribute('data-k');
     if (k) {
       var an = b.getAttribute('aria-pressed') !== 'true';
-      if (k === 'unfallfrei' || k === 'schaden') b.parentNode.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });   // entweder oder (keins = offen)
       b.setAttribute('aria-pressed', an ? 'true' : 'false'); return;
     }
     var zl = b.getAttribute('data-ziel');
     if (zl) { if (S.schritt === 'pruefen' && !S.vehicle.abgesendet) { S.vehicle.rueck = 'pruefen'; zeigeSchritt(zl); } return; }
-    if (b.id === 'sZurueck') { if (S.schritt === 'pruefen') zeigeSchritt('preis'); else if (/^(daten|zustand|schein|preis)$/.test(S.schritt)) schrittWeiter(true, true); return; }
+    if (b.id === 'sZurueck') { if (S.schritt === 'pruefen') zeigeSchritt('preis'); else if (/^(daten|schein|preis)$/.test(S.schritt)) schrittWeiter(true, true); return; }
     if (b.id === 'sWeiter') schrittWeiter(true);
     else if (b.id === 'sSpaeter') schrittWeiter(false);
     else if (b.id === 'sAbsenden') absenden();
@@ -3295,7 +3286,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
       S.vehicle = v; S.slots = {}; S.camChoice = null; S.camUltra = null; S.camRueckfall = null; S.devs = null; S.fallbackInput = false; saveSession();
       S.sensorPerm = perm;
       fmsg('');
-      zeigeSchritt('daten');   // Ablauf G1 10.11.2026: Fahrzeugdaten, Zustand, Fotos, Preis, Prüfen, Absenden
+      zeigeSchritt('daten');   // Ablauf seit Fassung 19 (04.12.2026): Fahrzeugdaten, Fahrzeugschein, Fotos, Preis, Prüfen, Absenden
     } catch (e) { fmsg('Das hat nicht geklappt: ' + errText(e), true); }
     $('fGo').disabled = false;
   });
@@ -3337,7 +3328,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
       try { var m = await api.report({ id: fid, fahrzeug_id: id, platz: 'titel', geraet: dev(), app_details: { app: APP, selbsttest: true } }); row.ok('Status ' + m.status); } catch (e) { row.bad(e.message); throw e; }
 
       row = tAdd('Fahrzeugdaten speichern und absenden');
-      try { await api.daten(id, { km: 1, motorisierung: 'Selbsttest' }); var ab = await api.absenden(id); row.ok('gespeichert, abgesendet' + (ab && ab.fotos_gesamt != null ? ' (' + ab.fotos_gesamt + ' Foto)' : '')); } catch (e) { row.bad((e.fehler || e.message) + (e.status && !e.fehler ? ' (HTTP ' + e.status + ')' : '')); }
+      try { await api.daten(id, { km: 1 }); var ab = await api.absenden(id); row.ok('gespeichert, abgesendet' + (ab && ab.fotos_gesamt != null ? ' (' + ab.fotos_gesamt + ' Foto)' : '')); } catch (e) { row.bad((e.fehler || e.message) + (e.status && !e.fehler ? ' (HTTP ' + e.status + ')' : '')); }
 
       row = tAdd('Status abrufen');
       try { var st = await api.status(id); row.ok(st.length + (st.length === 1 ? ' Eintrag' : ' Einträge') + ', keine Pfade'); } catch (e) { row.bad(e.message); }
