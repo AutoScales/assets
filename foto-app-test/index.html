@@ -594,7 +594,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
   /* =====================================================================
      Konstanten
      ===================================================================== */
-  var APP = 'foto-app-test-19';
+  var APP = 'foto-app-test-19a';
   var RAD = Math.PI / 180;
   /* =====================================================================
      FREIE KAMERA (Fassung 17). Giannis 23.11.2026: „man öffnet die App, man sieht den ganzen Bildschirm als freie Kamera und wir lassen das mit den Kasten und alles weg.
@@ -2865,6 +2865,7 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
     return {
       daten: svg(g('translate(84 84) scale(.62)', auto) + '<path class="l" d="M146 58L206 58M146 74L196 74M146 90L206 90M146 106L186 106"/><circle class="gp" cx="138" cy="58" r="2.5"/><circle class="gp" cx="138" cy="74" r="2.5"/><circle class="gp" cx="138" cy="90" r="2.5"/><circle class="gp" cx="138" cy="106" r="2.5"/>'),
       zustand: svg('<rect class="f" x="52" y="38" width="58" height="84" rx="6"/><path class="l" d="M62 56L100 56M62 70L92 70M62 84L100 84"/>' + haken(92, 104, 8) + '<path class="f" d="M150 40L186 52L186 86Q186 108 150 122Q114 108 114 86L114 52Z" transform="translate(22 0)"/><path class="g" d="M158 82L168 92L186 70"/>'),
+      schein: svg('<rect class="g" x="34" y="30" width="172" height="100" rx="14"/><circle class="gp" cx="196" cy="80" r="2.6"/><rect class="f" x="46" y="40" width="140" height="80" rx="3"/><path class="l" d="M58 54L118 54M58 66L160 66M58 78L132 78M58 90L170 90M58 102L120 102"/>'),   // Rahmenhilfe Fahrzeugschein (Fassung 19 a): Handy quer, der Schein füllt das Bild
       preis: svg('<path class="f" d="M96 40L150 40L186 80L132 124L78 96Z" transform="rotate(8 130 80)"/><circle class="g" cx="140" cy="60" r="6"/><path class="l" d="M112 82L142 98M104 94L128 107"/>'),
       gesendet: svg(g('translate(78 80) scale(1.3)', '<rect class="f" x="-9" y="-17" width="18" height="34" rx="4"/><circle class="l" cx="0" cy="-9" r="3.2"/>') + '<path class="g" d="M100 80L138 80"/>' + haken(164, 80, 20)),
       leer: svg('<rect class="gd" x="60" y="30" width="120" height="100" rx="10"/><path class="g" d="M120 66L120 94M106 80L134 80"/>'),
@@ -2925,9 +2926,10 @@ body.netz { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* sol
       '<small class="tipp">' + T('Tipp: Tipp aufs Mikrofon der Tastatur und sprich die Notiz einfach ein.', 'Tipp: Tippen Sie auf das Mikrofon der Tastatur und sprechen Sie die Notiz ein.') + '</small></label>' + schrittFuss('Später im Portal ausfüllen');
     if (name === 'schein') {
       var hatS = hatSchein(), su = hatS ? scheinUrl() : null;
-      return schrittKopf('schein') + '<div class="karte">' + (su ? '<button class="scheinbild" id="sScheinGross" type="button" aria-label="Fahrzeugschein groß ansehen"><img alt="Fahrzeugschein" src="' + su + '"><span class="lupe">' + icon('lupe') + 'Tippen vergrößert</span></button>' : V10.daten) + '</div>' +
+      return schrittKopf('schein') + '<div class="karte">' + (su ? '<button class="scheinbild" id="sScheinGross" type="button" aria-label="Fahrzeugschein groß ansehen"><img alt="Fahrzeugschein" src="' + su + '"><span class="lupe">' + icon('lupe') + 'Tippen vergrößert</span></button>' : V10.schein) + '</div>' +
         '<p class="msg" id="scheinStatus" role="status" aria-live="polite"' + (hatS ? '' : ' hidden') + '>' + (hatS ? esc(S.scheinStatus || 'Foto gespeichert.') : '') + '</p>' +
         '<h4>Fahrzeugschein</h4>' +
+        '<p id="sScheinQuer"><b>' + T('Handy quer halten. Geh so nah heran, dass der Schein das ganze Bild füllt.', 'Handy quer halten. Gehen Sie so nah heran, dass der Schein das ganze Bild füllt.') + '</b></p>' +   // Fassung 19 a (Giannis 05.12.2026, Pop-up: „Ja, quer und formatfüllend (Empfohlen)“): hochkant las das Portal Feld D.2 falsch
         '<p>' + T('Fotografiere die Vorderseite (Zulassungsbescheinigung Teil I). Die App liest die FIN aus dem Foto. Das Foto bleibt auf deinem Gerät und wird nicht hochgeladen. Bitte vergleiche die FIN oder trage sie von Hand ein.', 'Fotografieren Sie die Vorderseite (Zulassungsbescheinigung Teil I). Die App liest die FIN aus dem Foto. Das Foto bleibt auf Ihrem Gerät und wird nicht hochgeladen. Bitte vergleichen Sie die FIN oder tragen Sie sie von Hand ein.') + ' Testphase: nur bei eigenen Autos.</p>' +
         '<label class="btn" id="sScheinLbl" style="position:relative">' + (hatS ? 'Neu fotografieren' : 'Fahrzeugschein fotografieren') + '<input type="file" id="sScheinIn" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0"></label>' +
         '<label class="fld"><span>FIN (Feld E, 17 Zeichen), freiwillig</span><input id="sFin" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. WVWZZZ1KZAW000000" value="' + esc(d.fin || S.scheinFin || '') + '"></label>' + schrittFuss('Später im Portal nachreichen');
